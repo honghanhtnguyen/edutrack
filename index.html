@@ -225,6 +225,8 @@
 
   .tiny.score-computed{ color:var(--accent-deep); font-weight:700; font-size:14px; }
 
+  .gb-bonus.neg{ color:var(--danger); font-weight:700; }
+  .gb-bonus.pos{ color:var(--accent-deep); font-weight:700; }
   .punish-sel{ font-size:13px; padding:4px 6px; border-radius:8px; width:auto; min-width:130px; }
   /* ---------- Chuyển động nhẹ ---------- */
   @keyframes pageIn{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:none; } }
@@ -1772,7 +1774,7 @@ function renderGradebook(){
   return head + `
     <div class="card" style="display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap;">
       <div><label class="field-label">Lớp</label><select class="class-select" data-action="gradebook-change-class">${classOptions}</select></div>
-      <div class="tiny" style="flex:1; min-width:240px;">ĐTB = (tổng 4 bài HS1 + 2 × HS2 + 3 × HS3) ÷ 9. Hai cột Điểm miệng và Điểm cộng chỉ để ghi nhận, không tính vào ĐTB. Chưa đủ cột điểm thì ĐTB hiện mờ (tạm tính). Enter để nhảy xuống ô dưới.</div>
+      <div class="tiny" style="flex:1; min-width:240px;">ĐTB = (tổng 4 bài HS1 + 2 × HS2 + 3 × HS3) ÷ 9. Hai cột Điểm miệng và Điểm cộng chỉ để ghi nhận, không tính vào ĐTB. Điểm cộng nhận cả số âm (VD: -1) để trừ. Chưa đủ cột điểm thì ĐTB hiện mờ (tạm tính). Enter để nhảy xuống ô dưới.</div>
     </div>
     <div class="card">
       ${cls.students.length ? `
@@ -1804,7 +1806,7 @@ function renderGradebook(){
             <td style="text-align:center;">${inp(s.id,'hs2',0,r.hs2)}</td>
             <td style="text-align:center;">${inp(s.id,'hs3',0,r.hs3)}</td>
             <td class="mono" style="text-align:center;font-weight:700;${gbAvgStyle(c.avg)}${c.avg!==null && !c.complete ? 'opacity:.6;' : ''}" data-gb-avg="${s.id}" title="${c.avg===null ? '' : (c.complete ? 'Đủ cột điểm' : 'Tạm tính — chưa đủ cột điểm') + (c.usedOral ? ' · đã dùng điểm miệng bù HS1' : '')}">${c.avg!==null ? c.avg.toFixed(1) : '—'}</td>
-            <td style="text-align:center;border-left:2px solid var(--line);">${inp(s.id,'bonus',0,r.bonus)}</td>
+            <td style="text-align:center;border-left:2px solid var(--line);"><input class="score-input gb-input gb-bonus ${r.bonus<0?'neg':(r.bonus>0?'pos':'')}" type="text" inputmode="text" placeholder="+/−" title="Nhập số dương để cộng, số âm (VD: -1) để trừ — không tính vào ĐTB" value="${(r.bonus===null||r.bonus===undefined)?'':(r.bonus>0?'+'+r.bonus:r.bonus)}" data-action="set-grade" data-class="${classId}" data-student="${s.id}" data-key="bonus" data-idx="0" data-col="bonus0"></td>
           </tr>`;
         }).join('')}
         </tbody>
@@ -5950,9 +5952,20 @@ async function handleAction(action, elx, e){
       const cls = getClass(elx.dataset.class);
       if(!cls) break;
       const r = gbRecord(cls, elx.dataset.student);
-      const raw = elx.value;
-      const val = raw==='' ? null : Math.round(clamp(Number(raw),0,10)*10)/10;
       const key = elx.dataset.key;
+      const raw = String(elx.value).trim().replace(',', '.').replace(/[−–]/g, '-');
+      let val;
+      if(key==='bonus'){
+        // Điểm cộng: chấp nhận cả số âm (trừ), từ -10 đến +10
+        const n = Number(raw.replace(/^\+/, ''));
+        if(raw==='') val = null;
+        else if(isNaN(n)){ showToast('Điểm cộng phải là số, VD: 1, 0.5 hoặc -1'); elx.value=''; val = null; }
+        else val = Math.round(clamp(n,-10,10)*10)/10;
+        elx.classList.toggle('neg', val!==null && val<0); elx.classList.toggle('pos', val!==null && val>0);
+        if(val!==null) elx.value = val>0 ? '+'+val : String(val);
+      } else {
+        val = raw==='' ? null : Math.round(clamp(Number(raw),0,10)*10)/10;
+      }
       if(key==='hs1') r.hs1[Number(elx.dataset.idx)||0] = val;
       else if(key==='oral' || key==='hs2' || key==='hs3' || key==='bonus') r[key] = val;
       saveClasses();
