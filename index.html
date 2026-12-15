@@ -2239,18 +2239,23 @@ function buildSessionInfographicPrompt(classId, date, scoreMode){
   const signName = (state.teacherName || '').trim() || 'Nguyễn Thị Hồng Hạnh';
   const isAbsent = st => session.attendance[st.id]==='absent';
 
+  // Bản rút gọn cho Claude Duet: chỉ dữ liệu. Thiết kế đã được cài sẵn trong Duet (kích hoạt bằng dòng "BÁO CÁO UP").
   const L = [];
-  L.push('Tạo cho tôi 1 file PDF khổ A4 dọc, đúng 1 trang: "BÁO CÁO TỔNG KẾT BUỔI HỌC" môn Tiếng Anh gửi phụ huynh. Chỉ dùng dữ liệu dưới đây, không bịa thêm, tiếng Việt đủ dấu.');
+  L.push('BÁO CÁO UP');
+  if(showFull) L.push('Hiển thị điểm: cả lớp (bảng điểm đầy đủ thay cho Top 5)');
+  L.push(`Lớp: ${cls.name} · Ngày: ${fmtDateVN(date)}`);
   L.push('');
-  L.push('DỮ LIỆU');
-  L.push(`- Lớp ${cls.name} · Ngày ${fmtDateVN(date)}`);
-  L.push(`- Nội dung bài học: ${session.content || '(chưa nhập)'}`);
-  L.push(`- BTVN: ${session.homework || '(chưa nhập)'}`);
-  if(session.generalNote && session.generalNote.trim()) L.push(`- Lưu ý buổi học: ${session.generalNote.trim()}`);
-  if(session.disciplineNote && session.disciplineNote.trim()) L.push(`- Nền nếp: ${session.disciplineNote.trim()}`);
+  L.push('Nội dung bài học:');
+  L.push(session.content || '(chưa nhập)');
+  L.push('');
+  L.push('BTVN:');
+  L.push(session.homework || '(chưa nhập)');
+  L.push('');
+  if(session.generalNote && session.generalNote.trim()) L.push(`Lưu ý buổi học: ${session.generalNote.trim()}`);
+  if(session.disciplineNote && session.disciplineNote.trim()) L.push(`Nền nếp: ${session.disciplineNote.trim()}`);
 
   const abs = students.filter(st=>['absent','late'].includes(session.attendance[st.id])).map(st=>`${st.name} (${session.attendance[st.id]==='absent'?'vắng':'muộn'})`);
-  L.push(`- Vắng/muộn: ${abs.length ? abs.join(', ') : 'không có — cả lớp đi học đầy đủ'}`);
+  L.push(`Vắng/muộn: ${abs.length ? abs.join(', ') : 'không có — cả lớp đi học đầy đủ'}`);
 
   if(types.length){
     const miss = types.map(t=>{
@@ -2258,16 +2263,17 @@ function buildSessionInfographicPrompt(classId, date, scoreMode){
       return names.length ? `${t.name}: ${names.join(', ')}` : '';
     }).filter(Boolean);
     const full = students.filter(st=> !isAbsent(st) && types.every(t=>((session.checklist[st.id]||{})[t.id]||'none')==='full')).map(st=>st.name);
-    L.push(`- Còn thiếu bài: ${miss.length ? miss.join(' | ') : 'không có'}`);
-    L.push(`- Hoàn thành đủ bài: ${full.length ? full.join(', ') : 'không có'}`);
+    L.push(`Còn thiếu bài: ${miss.length ? miss.join(' | ') : 'không có'}`);
+    L.push(`Hoàn thành đủ bài: ${full.length ? full.join(', ') : 'không có'}`);
   }
 
   const pNew = students.map(st=>({st, n:punishAssignCount((session.punishmentAssigned||{})[st.id])})).filter(x=>x.n>0).map(x=>`${x.st.name} (${x.n} lần)`);
   const pOwed = students.map(st=>({st, n:punishmentRemainingAfterCheck(classId, st.id, session)})).filter(x=>x.n>0).map(x=>`${x.st.name} (${x.n} lần)`);
   if(pNew.length || pOwed.length){
-    L.push(`- Chép từ (mỗi từ chép lại theo số lần ghi trong ngoặc để ghi nhớ): bài mới hôm nay: ${pNew.length ? pNew.join(', ') : 'không có'}; cần hoàn thiện và nộp buổi sau: ${pOwed.length ? pOwed.join(', ') : 'không có'}`);
+    L.push(`Chép từ: bài mới hôm nay: ${pNew.length ? pNew.join(', ') : 'không có'}; cần hoàn thiện và nộp buổi sau: ${pOwed.length ? pOwed.join(', ') : 'không có'}`);
   }
 
+  const scoreLines = [];
   exercises.forEach(e=>{
     const scored = students.map(st=>({name:st.name, score:exerciseScoreOn10(e, (session.scores[st.id]||{})[e.id])})).filter(x=>x.score!==null);
     if(!scored.length) return;
@@ -2276,24 +2282,12 @@ function buildSessionInfographicPrompt(classId, date, scoreMode){
     const avg = scored.reduce((a,b)=>a+b.score,0)/scored.length;
     const topNames = scored.filter(x=>x.score===max).map(x=>x.name).join(', ');
     const list = (showFull ? scored : sorted.slice(0,5)).map(x=>`${x.name} ${x.score.toFixed(1)}`).join(' · ');
-    L.push(`- Điểm "${e.name}" (thang 10) — ${showFull ? 'cả lớp' : 'Top 5'}: ${list}. Cao nhất ${max.toFixed(1)} (${topNames}) · Thấp nhất ${min.toFixed(1)}${showFull?'':' (không nêu tên)'} · TB lớp ${avg.toFixed(1)}`);
+    scoreLines.push(`Điểm "${e.name}" (thang 10) — ${showFull ? 'cả lớp' : 'Top 5'}: ${list}. Cao nhất ${max.toFixed(1)} (${topNames}) · Thấp nhất ${min.toFixed(1)} · TB lớp ${avg.toFixed(1)}`);
   });
+  if(scoreLines.length){ L.push(''); scoreLines.forEach(x=>L.push(x)); }
 
   const notes = students.filter(st=>(session.studentNotes[st.id]||'').trim()).map(st=>`${st.name}: ${session.studentNotes[st.id].trim()}`);
-  if(notes.length) L.push(`- Ghi chú của giáo viên: ${notes.join(' · ')}`);
-  L.push(`- Người ký: ${signName}`);
-
-  L.push('');
-  L.push('THIẾT KẾ');
-  L.push('- Tông xanh ngọc (teal) #41BFB6 → #1F7A73, nền trang rất nhạt #F3FBFA, điểm nhấn đỏ san hô #E5484D dùng tiết chế. Không dùng xanh dương, tím, chàm.');
-  L.push('- Header: dải xanh ngọc, tiêu đề chữ trắng, dòng phụ "Môn: Tiếng Anh · Lớp …", ngày ở góc phải. Không ghi tên giáo viên ở header.');
-  L.push('- Thân trang gồm các khung trắng bo góc, đổ bóng nhẹ: Nội dung bài học → 2 cột Điểm danh | Bài tập về nhà → Kết quả kiểm tra → Ghi chú giáo viên. Mục nào "không có" thì bỏ hoặc thu gọn, không để trống.');
-  L.push('- Tên học sinh dạng pill: đỏ nhạt = vắng, cam = thiếu bài, xanh lá nhạt = hoàn thành đủ, vàng viền cam = chép từ kèm số lần. Mục này đặt tiêu đề "✍️ Chép từ", lời lẽ nhẹ nhàng, khích lệ; không dùng các từ "phạt", "nợ", "vi phạm".');
-  L.push(showFull
-    ? '- Kết quả kiểm tra: bảng "Họ và tên | Điểm" cho cả lớp, điểm cùng màu xanh ngọc đậm; dưới bảng 3 badge Cao nhất / Thấp nhất / TB lớp.'
-    : '- Kết quả kiểm tra: bảng Top 5 "Họ và tên | Điểm" (chỉ 5 em này, không hiện điểm em khác), điểm cùng màu xanh ngọc đậm; dưới bảng 3 badge Cao nhất (có tên) / Thấp nhất (chỉ ghi điểm) / TB lớp.');
-  L.push('- Cuối trang: dòng nghiêng căn giữa "Trân trọng cảm ơn Quý phụ huynh đã đồng hành cùng lớp học!"; góc phải dưới cùng: chữ nhỏ "Giáo viên", bên dưới là tên người ký viết bằng font chữ ký thư pháp có hỗ trợ tiếng Việt (VD Dancing Script), màu xanh ngọc đậm.');
-  L.push('- Gói gọn 1 trang, chữ đủ lớn để đọc trên điện thoại và khi in.');
+  if(notes.length){ L.push(''); L.push(`Ghi chú của giáo viên: ${notes.join(' · ')}`); }
   return L.join('\n');
 }
 
@@ -2473,7 +2467,7 @@ function renderReport(){
       ${sessionsForInfo.length ? `
       <div class="card no-print">
         <div class="card-title">🎨 Infographic tổng kết buổi học</div>
-        <div class="muted" style="margin-bottom:10px;">Chọn 1 buổi học đã ghi nhận, tạo prompt ngắn kèm đúng dữ liệu buổi đó — dán vào Claude để ra file PDF 1 trang gửi phụ huynh.</div>
+        <div class="muted" style="margin-bottom:10px;">Chọn 1 buổi học đã ghi nhận → bấm Tạo → Copy → dán vào Claude Duet. Duet đã nhớ sẵn thiết kế, tự làm PDF 1 trang và lưu vào Drive “Claude Duet/Báo cáo UP”.</div>
         <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
           <div style="flex:1; min-width:200px;">
             <label class="field-label">Buổi học</label>
@@ -2488,14 +2482,14 @@ function renderReport(){
               <option value="full" ${infoScoreMode==='full'?'selected':''}>Đầy đủ điểm cả lớp</option>
             </select>
           </div>
-          <button class="btn btn-accent" data-action="generate-session-infographic-prompt" data-class="${classId}" data-date="${infoDate}" data-score-mode="${infoScoreMode}">✨ Tạo prompt infographic</button>
+          <button class="btn btn-accent" data-action="generate-session-infographic-prompt" data-class="${classId}" data-date="${infoDate}" data-score-mode="${infoScoreMode}">✨ Tạo nội dung báo cáo</button>
         </div>
         <div class="tiny" style="margin-top:8px;">"Chỉ điểm nổi bật" = chỉ hiện tên học sinh điểm >8/Top 5/có ghi chú riêng (dùng cho lớp không muốn công khai hết điểm). "Đầy đủ điểm" = liệt kê điểm mọi học sinh trong lớp.</div>
       </div>
       ${state.report.infographicPrompt ? `
       <div class="card no-print">
         <div class="card-title">
-          <span>📝 Prompt infographic</span>
+          <span>📝 Nội dung báo cáo (dán vào Claude Duet)</span>
           <button class="btn btn-outline btn-sm" data-action="copy-session-infographic-prompt">💬 Copy prompt</button>
         </div>
         <textarea id="session-infographic-prompt-text" rows="16">${esc(state.report.infographicPrompt)}</textarea>
