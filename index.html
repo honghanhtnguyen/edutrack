@@ -510,7 +510,7 @@
 
   /* nút chuyển có viên trượt */
   .sseg{ position:relative; display:grid; grid-template-columns:repeat(var(--n,2),1fr); background:var(--surface-alt); border-radius:14px; padding:4px; }
-  .sseg-pill{ position:absolute; top:4px; bottom:4px; left:4px; width:calc((100% - 8px)/var(--n,2)); border-radius:11px; background:var(--accent-deep); transform:translateX(calc(var(--i)*100%)); }
+  .sseg-pill, .skind-pill{ position:absolute; top:4px; bottom:4px; left:4px; width:calc((100% - 8px)/var(--n,2)); border-radius:11px; background:var(--accent-deep); transform:translateX(calc(var(--i)*100%)); }
   .sseg button{ position:relative; border:0; background:transparent; min-height:40px; padding:6px 16px; font:inherit; font-size:15px; font-weight:700; color:var(--ink-soft); cursor:pointer; white-space:nowrap; }
   .sseg button.on{ color:#fff; }
 
@@ -526,6 +526,21 @@
   .ar-tick.full{ background:var(--accent-deep); border-color:var(--accent-deep); color:#fff; } .ar-tick.partial{ background:#FDE7C2; border-color:#F2C987; color:#7A3E05; }
   .ar-debt b{ color:var(--danger); } .ar .punish-sel{ min-height:36px; font-size:14px; }
   .ar .fold-in{ box-shadow:none; background:var(--surface-alt); padding:12px; margin:8px 0 0; } .ar .fold-in textarea{ margin-top:8px; }
+
+  /* ---------- Ký vở: BTVN + Classwork ---------- */
+  .sg-set{ display:flex; gap:6px; flex-wrap:wrap; }
+  .sg-pill{ border:1.5px solid var(--line); border-radius:999px; background:#fff; min-height:34px; padding:4px 11px; font:inherit; font-size:13.5px; font-weight:600; color:var(--ink-soft); cursor:pointer; white-space:nowrap; }
+  .sg-pill.yes{ background:#DDF4F1; border-color:#A9DDD8; color:#17655F; } .sg-pill.no{ background:#FDE9E9; border-color:#EFB4AF; color:#B91C1C; }
+  .fx-saved .sg-pill{ animation:popIn .2s var(--ease); }
+  .sg-owe{ margin-top:4px; font-size:12.5px; font-weight:600; line-height:1.4; color:#B45309; white-space:nowrap; }
+  .ar .sg-pill{ min-height:36px; } .ar .sg-owe{ margin-top:0; flex:1 1 100%; white-space:normal; }
+  .sg-lb{ font-size:13.5px; font-weight:600; color:var(--ink-soft); }
+  .skind{ max-width:340px; margin-bottom:14px; }
+  .sg-b{ width:100%; height:41px; border:0; background:transparent; font:inherit; font-size:16px; font-weight:700; color:var(--ink-faint); cursor:pointer; }
+  .gs-c.sg.yes .sg-b{ color:var(--accent-deep); } .gs-c.sg.no{ background:#FDE9E9; } .gs-c.sg.no .sg-b{ color:var(--danger); }
+  .sg-b:focus-visible{ outline:2.5px solid var(--accent); outline-offset:-3px; }
+  .gs .gs-avg.sg-now{ font-family:'Be Vietnam Pro',sans-serif; font-size:13px; line-height:1.35; min-width:112px; color:#B91C1C; } .gs .gs-avg.sg-now.ok{ color:var(--accent-deep); }
+  .fold-in h5{ margin:0 0 8px; font-size:14.5px; font-weight:700; }
 
   /* ---------- Menu dưới đáy cho điện thoại ---------- */
   .bnav{ display:none; }
@@ -566,6 +581,7 @@
     .folds{ display:flex; flex-direction:column; gap:0; } .fold-h{ order:0; margin-bottom:8px; } .fold-b{ order:0; } .fold-in{ margin:0 0 10px; }
     .tcard{ padding:14px 12px; } .rs-bar{ gap:10px; } .rs-bar .sseg{ flex:1 1 100%; }
     .ex-form > *{ flex:1 1 100% !important; }
+    .skind{ max-width:none; margin-bottom:10px; } .gs .gs-avg.sg-now{ min-width:66px; font-size:12.5px; } .gs-c.sg{ min-width:42px; } .gs-sign tfoot td:not(.gs-name):not(.gs-avg){ font-size:11px; padding-left:2px; padding-right:2px; letter-spacing:-.02em; }
     .gs-card{ padding:12px; } .gs-tg{ display:flex; gap:8px; } .gs-bar{ flex-wrap:wrap; gap:8px; margin-bottom:10px !important; } .gs-bar > div:first-child{ flex:1; min-width:0; } .gs-bar > div:first-child .field-label{ display:none; }
     .gs-f{ display:none; } .gs-f.open{ display:grid; grid-template-columns:1fr 1fr; gap:8px; flex:1 1 100%; } .gs-f > div:nth-child(2){ order:3; }
     .gs-add:not(.open){ display:none; } .gs-wrap{ max-height:calc(100vh - 190px); max-height:calc(100dvh - 190px); }
@@ -671,7 +687,7 @@
    Lưu ý: localStorage chỉ lưu trên MÁY/TRÌNH DUYỆT đang mở, không
    đồng bộ giữa các thiết bị hay giữa nhiều người dùng khác nhau.
 ============================================================ */
-const APP_VERSION = '2026-12-23.5';
+const APP_VERSION = '2026-12-23.6';
 const RUNNING_STANDALONE = (typeof window.storage === 'undefined');
 if(RUNNING_STANDALONE){
   window.storage = {
@@ -1439,6 +1455,36 @@ function studentPunishmentDebt(classId, studentId, beforeDate, lateBefore){
   return {total:sum(), since, late, parts};
 }
 const shortDate = iso => fmtDateVN(iso).slice(0,5);
+/* ---- Ký vở (việc mặc định mỗi buổi): vở BTVN và vở Classwork ----
+   Mỗi vở có 3 trạng thái: — chưa kiểm tra, ✓ đã ký, ✗ chưa ký.
+   "Đang nợ" = các buổi ✗ tính từ lần ✓ gần nhất; em ký bù (✓) thì hết nợ. Buổi vắng và buổi chưa kiểm tra không tính. */
+const SIGN_BOOKS = [{id:'hw', label:'BTVN', short:'BTVN'}, {id:'cw', label:'Classwork', short:'CW'}];
+const SIGN_NEXT = {'':'yes', yes:'no', no:''}, SIGN_MARK = {'':'—', yes:'✓', no:'✗'}, SIGN_WORD = {'':'chưa kiểm tra', yes:'đã ký', no:'chưa ký'};
+function signsOn(classId){ const c = getClass(classId); return !!c && !c.noSign; }
+function signOf(session, studentId, book){ return isAbsentIn(session, studentId) ? '' : (((session.signs||{})[studentId]||{})[book] || ''); }
+function signDebt(classId, studentId, book, beforeDate){
+  let miss = [];
+  getSessions(classId).forEach(x=>{
+    if(x.date>=beforeDate) return;
+    const v = signOf(x, studentId, book);
+    if(v==='yes') miss = []; else if(v==='no') miss.push(x.date);
+  });
+  return miss.length ? {n:miss.length, since:miss[0]} : null;
+}
+// Các vở còn nợ chữ ký của 1 em tới trước ngày beforeDate: [{book, n, since}]
+function signDebts(classId, studentId, beforeDate){
+  return SIGN_BOOKS.map(b=>({book:b, d:signDebt(classId, studentId, b.id, beforeDate)})).filter(x=>x.d).map(x=>({book:x.book, n:x.d.n, since:x.d.since}));
+}
+// Nợ từ các buổi trước mà buổi này vẫn chưa ký bù (cộng luôn buổi này nếu đã đánh ✗)
+function signStillOwed(classId, session, studentId){
+  if(isAbsentIn(session, studentId)) return [];
+  return signDebts(classId, studentId, session.date).filter(x=> signOf(session, studentId, x.book.id)!=='yes')
+    .map(x=>({book:x.book, since:x.since, n:x.n + (signOf(session, studentId, x.book.id)==='no' ? 1 : 0)}));
+}
+const signOweText = x => `${x.book.label}: thiếu ${x.n} buổi, từ ${shortDate(x.since)}`;
+function signPillsHtml(session, st){
+  return `<div class="sg-set">${SIGN_BOOKS.map(b=>{ const v = signOf(session, st.id, b.id); return `<button class="sg-pill ${v}" title="Vở ${b.label}: ${SIGN_WORD[v]}" aria-label="${esc(st.name)}, vở ${b.label}: ${SIGN_WORD[v]}" data-action="cycle-sign" data-student="${st.id}" data-book="${b.id}">${SIGN_MARK[v]} ${b.label}</button>`; }).join('')}</div>`;
+}
 function debtSinceHtml(debt){
   return `<span class="debt-since">từ ${shortDate(debt.since)}</span>` + (debt.late ? `<span class="debt-dot"> · </span><span class="debt-late">trễ ${debt.late} buổi</span>` : '');
 }
@@ -1470,6 +1516,7 @@ function newSession(date){
     scores:{},           // {studentId: {exerciseId: số câu đúng}}
     rating:{},           // {studentId: 1..5}
     punishmentAssigned:{}, // {studentId: true} - giao chép phạt ở buổi này
+    signs:{},              // {studentId: {hw:'yes'|'no', cw:'yes'|'no'}} - ký vở BTVN / Classwork; không có = chưa kiểm tra
     punishmentDone:{},     // {studentId: true} - đã kiểm tra/nộp chép phạt ở buổi này
     callLog:[],            // [{id,sid,name,t,game,res:'good'|'wrong'|'skip'|null,flip,round}] — lịch sử Gọi tên
     callRound:0,           // vòng gọi tên hiện tại ("Làm lại từ đầu" tăng số này)
@@ -2116,8 +2163,10 @@ function renderStudentProfile(){
 // Việc cần nhắc của 1 lớp: em có từ 2 buổi dưới mức đạt trong 3 buổi gần nhất, và em nợ chép phạt (lâu nhất trước)
 function classReminders(classId){
   const pass = classPassMark(classId), recents = recentScoredSessions(classId, '9999-12-31'), today = localISO();
-  const low = [], debt = [];
+  const low = [], debt = [], sign = [], withSign = signsOn(classId);
   getStudents(classId).forEach(st=>{
+    const sg = withSign ? signDebts(classId, st.id, '9999-12-31') : [];
+    if(sg.length) sign.push({st, list:sg, n:Math.max(...sg.map(x=>x.n))});
     const vals = recents.map(r=>sessionScoreAvg(r, st.id)), al = scoreAlert(vals, null, pass);
     if(al && al.level==='red') low.push({st, vals, al});
     const d = studentPunishmentDebt(classId, st.id, '9999-12-31', today);
@@ -2125,7 +2174,8 @@ function classReminders(classId){
   });
   low.sort((a,b)=> b.al.lows-a.al.lows || meanOf(a.vals)-meanOf(b.vals));
   debt.sort((a,b)=> b.d.late-a.d.late || b.d.total-a.d.total);
-  return {pass, low, debt};
+  sign.sort((a,b)=> b.n-a.n || b.list.length-a.list.length);
+  return {pass, low, debt, sign};
 }
 function backupStripHtml(){
   const at = getLastBackupAt(), days = at ? Math.floor((Date.now()-new Date(at).getTime())/86400000) : null;
@@ -2156,8 +2206,8 @@ function renderHome(){
     });
     const students = Object.values(byStu);
     const overdue = (c.tasks||[]).filter(t=> !t.completed && t.dueDate && t.dueDate < today);
-    const {pass, low, debt} = classReminders(c.id);
-    if(students.length || overdue.length || low.length || debt.length) attnClasses.push({cls:c, students, overdue, pass, low, debt});
+    const {pass, low, debt, sign} = classReminders(c.id);
+    if(students.length || overdue.length || low.length || debt.length || sign.length) attnClasses.push({cls:c, students, overdue, pass, low, debt, sign});
   });
   if(!state.attnOpen) state.attnOpen = attnClasses.length ? {[attnClasses[0].cls.id]:true} : {};
   const LIMIT = 5;
@@ -2167,10 +2217,11 @@ function renderHome(){
     <div class="card">
       <div class="card-title">🔔 Cần nhắc <span class="tiny">(${attnClasses.length} lớp)</span></div>
       <div class="attn-list">
-      ${attnClasses.map(({cls:c, students, overdue, pass, low, debt})=>{
+      ${attnClasses.map(({cls:c, students, overdue, pass, low, debt, sign})=>{
         const parts = [];
         if(low.length) parts.push(`${low.length} em điểm thấp`);
         if(debt.length) parts.push(`${debt.length} em nợ chép phạt`);
+        if(sign.length) parts.push(`${sign.length} em nợ chữ ký vở`);
         if(students.length) parts.push(`${students.length} em cần chú ý khác`);
         if(overdue.length) parts.push(`${overdue.length} nhiệm vụ quá hạn`);
         const fmt = v => v===null ? '—' : (isLowScore(v, pass) ? `<i>${v.toFixed(1)}</i>` : v.toFixed(1));
@@ -2183,8 +2234,9 @@ function renderHome(){
           </button>
           <div class="attn-body"><div class="attn-inner">
             <div class="al-two">${low.length ? `<div class="al-sec"><h4>Điểm thấp</h4>${low.slice(0,LIMIT).map(({st,vals,al})=>`<div class="al-row">${nameBtn(c, st)}${scoreChipHtml(al)}<span class="mono">${vals.map(fmt).join(' → ')}</span></div>`).join('')}${rest(low, 'Bảng điểm')}</div>` : ''}
-            ${debt.length ? `<div class="al-sec"><h4>Nợ chép phạt</h4>${debt.slice(0,LIMIT).map(({st,d})=>`<div class="al-row">${nameBtn(c, st)}<span><b style="color:var(--danger);">${d.total} lần</b> ${debtSinceHtml(d)}</span></div>`).join('')}${rest(debt, 'Bảng điểm')}</div>` : ''}</div>
-            ${low.length || debt.length ? `<div class="al-foot"><button class="btn btn-outline btn-sm" style="background:#fff;" data-action="goto-sheet" data-class="${c.id}" data-sort="${low.length ? 'low' : 'debt'}">Mở bảng điểm lớp này →</button></div>` : ''}
+            ${debt.length ? `<div class="al-sec"><h4>Nợ chép phạt</h4>${debt.slice(0,LIMIT).map(({st,d})=>`<div class="al-row">${nameBtn(c, st)}<span><b style="color:var(--danger);">${d.total} lần</b> ${debtSinceHtml(d)}</span></div>`).join('')}${rest(debt, 'Bảng điểm')}</div>` : ''}
+            ${sign.length ? `<div class="al-sec"><h4>Chưa ký vở</h4>${sign.slice(0,LIMIT).map(({st,list})=>`<div class="al-row">${nameBtn(c, st)}<span>${list.map(x=>`<b style="color:var(--danger);">${x.book.label}</b> ${x.n} buổi, từ ${shortDate(x.since)}`).join(' · ')}</span></div>`).join('')}${rest(sign, 'Bảng ký vở')}</div>` : ''}</div>
+            ${low.length || debt.length || sign.length ? `<div class="al-foot">${low.length || debt.length ? `<button class="btn btn-outline btn-sm" style="background:#fff;" data-action="goto-sheet" data-class="${c.id}" data-sort="${low.length ? 'low' : 'debt'}">Mở bảng điểm lớp này →</button>` : ''}${sign.length ? `<button class="btn btn-outline btn-sm" style="background:#fff;" data-action="goto-sheet" data-kind="sign" data-class="${c.id}">Mở bảng ký vở →</button>` : ''}</div>` : ''}
             ${students.map(st=>`
               <div class="attn-row">
                 <div style="flex:1;">
@@ -2203,7 +2255,7 @@ function renderHome(){
       }).join('')}
       </div>
     </div>
-  ` : `<div class="card"><div class="card-title">✓ Không có em nào cần nhắc</div><div class="muted">Chưa có học sinh nào điểm thấp nhiều buổi, nợ chép phạt hay nhiệm vụ quá hạn.</div></div>`;
+  ` : `<div class="card"><div class="card-title">✓ Không có em nào cần nhắc</div><div class="muted">Chưa có học sinh nào điểm thấp nhiều buổi, nợ chép phạt, nợ chữ ký vở hay nhiệm vụ quá hạn.</div></div>`;
 
   const totalStudents = state.classes.reduce((s,c)=>s+c.students.length,0);
   const totalSessions = state.classes.reduce((s,c)=>s+getSessions(c.id).length,0);
@@ -2610,7 +2662,71 @@ function sheetSessions(){
 function sheetStudentAvg(sessions, sid){ return meanOf(sessions.map(x=>sessionScoreAvg(x, sid))); }
 function sheetExerciseAvg(sess, ex, students){ return meanOf(students.map(st=>exerciseScoreOn10(ex, (sess.scores[st.id]||{})[ex.id]))); }
 function sheetCellClass(v, pass){ return v===null ? '' : (isLowScore(v, pass) ? 'low' : (v>=8 ? 'high' : '')); }
+function sheetKindTabs(classId){
+  if(!signsOn(classId)) return '';
+  const sign = state.session.sheetKind==='sign';
+  return `<div class="sseg skind" style="--n:2;">${slidingPill('skind', sign?1:0)}
+    <button class="${sign?'':'on'}" data-action="sheet-kind" data-kind="score">Điểm</button>
+    <button class="${sign?'on':''}" data-action="sheet-kind" data-kind="sign">Ký vở</button>
+  </div>`;
+}
+/* Bảng ký vở: mỗi buổi 2 cột (BTVN, Classwork), cột "Đang nợ" cố định bên phải. Bấm ô để sửa. */
+function renderSignSheet(){
+  const classId = state.currentClassId, students = getStudents(classId);
+  const marked = getSessions(classId).filter(x=> students.some(st=> SIGN_BOOKS.some(b=> signOf(x, st.id, b.id))));
+  const months = Array.from(new Set(marked.map(x=>monthKey(x.date)))).sort().reverse();
+  const range = months.includes(state.session.sheetRange) ? state.session.sheetRange : 'all';
+  const sessions = marked.filter(x=> range==='all' || monthKey(x.date)===range);
+  const sort = state.session.signSort || 'default', small = isPhone();
+  const rows = students.map(st=>({st, now:signDebts(classId, st.id, '9999-12-31'), miss:sessions.reduce((n,x)=> n+SIGN_BOOKS.filter(b=>signOf(x, st.id, b.id)==='no').length, 0)}));
+  const top = r => r.now.reduce((n,x)=>Math.max(n, x.n), 0);
+  if(sort==='owe') rows.sort((a,b)=> top(b)-top(a) || b.now.length-a.now.length || b.miss-a.miss);
+  const table = !sessions.length ? `<div class="empty"><h3>Chưa có buổi nào kiểm tra ký vở</h3><div class="muted">Vào Ghi buổi học, đánh dấu ở phần Ký vở. Các buổi sẽ tự hiện ở đây.</div></div>` : `
+    <div class="gs-wrap" id="gs-wrap">
+      <table class="gs gs-sign">
+        <thead>
+          <tr>
+            <th rowspan="2" class="gs-name">Học sinh</th>
+            ${sessions.map(x=>`<th colspan="${SIGN_BOOKS.length}"><button class="gs-date" title="Mở buổi ${fmtDateVN(x.date)}" data-action="goto-session-date" data-class="${classId}" data-date="${x.date}">${shortDate(x.date)}</button></th>`).join('')}
+            <th rowspan="2" class="gs-debt">Tổng lần thiếu</th>
+            <th rowspan="2" class="gs-avg sg-now" style="color:var(--ink);">Đang nợ</th>
+          </tr>
+          <tr>${sessions.map(()=> SIGN_BOOKS.map(b=>`<th title="Vở ${b.label}"><div class="gs-ex">${small ? b.short : b.label}</div></th>`).join('')).join('')}</tr>
+        </thead>
+        <tbody>
+          ${rows.map(({st, now, miss})=>`<tr>
+            <td class="gs-name">${esc(st.name)}</td>
+            ${sessions.map(x=> isAbsentIn(x, st.id) ? `<td class="gs-c off" colspan="${SIGN_BOOKS.length}">Vắng</td>` : SIGN_BOOKS.map(b=>{ const v = signOf(x, st.id, b.id); return `<td class="gs-c sg ${v}"><button class="sg-b" aria-label="${esc(st.name)}, vở ${b.label} ngày ${shortDate(x.date)}: ${SIGN_WORD[v]}" data-action="cycle-sign" data-student="${st.id}" data-book="${b.id}" data-date="${x.date}">${SIGN_MARK[v]}</button></td>`; }).join('')).join('')}
+            <td class="gs-debt">${miss ? `<b>${miss}</b>` : '0'}</td>
+            <td class="gs-avg sg-now ${now.length?'':'ok'}" title="${now.map(signOweText).join(' · ')}">${now.length ? now.map(x=> small ? `${x.book.short} ${x.n}` : `${x.book.label} ${x.n} buổi`).join('<br>') : '✓ Đủ'}</td>
+          </tr>`).join('')}
+        </tbody>
+        <tfoot><tr>
+          <td class="gs-name">Đã ký</td>
+          ${sessions.map(x=> SIGN_BOOKS.map(b=>{ const vs = students.map(st=>signOf(x, st.id, b.id)).filter(Boolean); return `<td>${vs.filter(v=>v==='yes').length}/${vs.length}</td>`; }).join('')).join('')}
+          <td></td>
+          <td class="gs-avg sg-now" style="color:var(--ink);">${rows.filter(r=>r.now.length).length} em nợ</td>
+        </tr></tfoot>
+      </table>
+    </div>
+    <div class="tiny" style="margin-top:10px;color:var(--ink-soft);">✓ đã ký, ✗ chưa ký, — chưa kiểm tra${small ? '. CW là vở Classwork' : ''}. Bấm vào ô để sửa. "Đang nợ" là số buổi thiếu tính từ lần ký gần nhất.</div>`;
+  return `
+    <div class="topbar sess-head"><div><h1 class="page-title">Bảng ký vở</h1>${chalkUnderline()}</div>${sessionPageTabs()}</div>
+    <div class="card gs-card">
+      ${sheetKindTabs(classId)}
+      <div class="gs-bar" style="margin-bottom:16px;">
+        <div><label class="field-label">Lớp</label><select class="class-select" data-action="change-class-session">${state.classes.map(c=>`<option value="${c.id}" ${c.id===classId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+        <div class="gs-tg"><button class="btn btn-outline btn-sm ${foldOpen('gsfilter')?'open':''}" data-action="toggle-fold" data-fold="gsfilter" aria-expanded="${foldOpen('gsfilter')}">Lọc</button></div>
+        <div class="gs-f ${foldOpen('gsfilter')?'open':''}" data-fold-body="gsfilter">
+        <div><label class="field-label">Thời gian</label><select data-action="sheet-range"><option value="all">Tất cả các buổi</option>${months.map(m=>`<option value="${m}" ${m===range?'selected':''}>${monthLabel(m)}</option>`).join('')}</select></div>
+        <div><label class="field-label">Sắp xếp</label><select data-action="sign-sort"><option value="default">Theo danh sách lớp</option><option value="owe" ${sort==='owe'?'selected':''}>Nợ chữ ký nhiều nhất</option></select></div>
+        </div>
+      </div>
+      <div class="fx-table">${table}</div>
+    </div>`;
+}
 function renderScoreSheet(){
+  if(state.session.sheetKind==='sign' && signsOn(state.currentClassId)) return renderSignSheet();
   const classId = state.currentClassId;
   const students = getStudents(classId);
   const pass = classPassMark(classId);
@@ -2667,6 +2783,7 @@ function renderScoreSheet(){
   return `
     <div class="topbar sess-head"><div><h1 class="page-title">Bảng điểm</h1>${chalkUnderline()}</div>${sessionPageTabs()}</div>
     <div class="card gs-card">
+      ${sheetKindTabs(classId)}
       <div class="gs-bar" style="margin-bottom:16px;">
         <div><label class="field-label">Lớp</label><select class="class-select" data-action="change-class-session">${state.classes.map(c=>`<option value="${c.id}" ${c.id===classId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
         <div class="gs-tg"><button class="btn btn-outline btn-sm ${foldOpen('gsfilter')?'open':''}" data-action="toggle-fold" data-fold="gsfilter" aria-expanded="${foldOpen('gsfilter')}">Lọc</button>${students.length ? `<button class="btn btn-accent btn-sm ${foldOpen('gsadd', !cols.length)?'open':''}" data-action="toggle-fold" data-fold="gsadd" aria-expanded="${foldOpen('gsadd', !cols.length)}">+ Cột</button>` : ''}</div>
@@ -2685,7 +2802,7 @@ function renderScoreSheet(){
         <input type="number" id="gs-new-total" placeholder="Tổng số câu" min="1" step="1" style="width:130px;display:none;">
         <button class="btn btn-accent btn-sm" data-action="sheet-add-col">Thêm cột</button>
       </div>` : ''}
-      ${table}
+      <div class="fx-table">${table}</div>
     </div>`;
 }
 function gbAvgStyleFor(v, pass){ return v===null ? '' : (isLowScore(v, pass) ? 'color:var(--danger);' : ''); }
@@ -2710,7 +2827,7 @@ function attachSheetHandlers(app){
   const pos = state.session.sheetScroll;
   // mở ra thấy ngay các buổi mới nhất; màn điện thoại hẹp nên để cột Nợ chép phạt ở ngay bên phải, kéo thêm là thấy
   const debtCol = wrap.querySelector('thead .gs-debt');
-  wrap.scrollLeft = pos ? pos.x : wrap.scrollWidth - wrap.clientWidth - (isPhone() && debtCol && state.session.sheetSort!=='debt' ? debtCol.offsetWidth : 0);
+  wrap.scrollLeft = pos ? pos.x : wrap.scrollWidth - wrap.clientWidth - (isPhone() && debtCol && !(state.session.sheetSort==='debt' && state.session.sheetKind!=='sign') ? debtCol.offsetWidth : 0);
   wrap.scrollTop = pos ? pos.y : 0;
   wrap.addEventListener('scroll', ()=>{ state.session.sheetScroll = {x:wrap.scrollLeft, y:wrap.scrollTop}; }, {passive:true});
 
@@ -2813,6 +2930,7 @@ function sessionBarHtml(){
         <button data-action="generate-session-prompt" data-class="${state.currentClassId}" data-date="${cur}">✨ Tạo prompt báo cáo</button>
         ${(currentSession().exercises||[]).length ? `<button class="danger" data-action="reset-scores">↺ Đặt lại điểm buổi này</button>` : ''}
         <button class="danger" data-action="delete-session">🗑 Xoá buổi học này</button>` : `<div class="tiny">Buổi này chưa có dữ liệu nên chưa có báo cáo.</div>`}
+        <button data-action="toggle-class-sign" data-class="${state.currentClassId}">✍️ ${signsOn(state.currentClassId) ? 'Tắt' : 'Bật'} ký vở ở lớp này</button>
       </div>
     </div>
   </div>`;
@@ -2833,10 +2951,12 @@ function punishAssignSelect(st, assignedN){
 }
 // Điểm danh trên điện thoại: mỗi em một khối, đủ nút trong một màn, không phải kéo ngang
 function attListHtml(sess, students, types, pendingSet){
+  const signs = signsOn(state.currentClassId);
   return `
     <div class="ex-row">
       <button class="btn btn-outline btn-sm" data-action="tick-all-attendance">✓ Tất cả có mặt</button>
       ${types.map(t=>`<button class="btn btn-outline btn-sm" data-action="tick-all-checklist" data-type="${t.id}">✓ Đủ: ${esc(t.name)}</button>`).join('')}
+      ${signs ? `<button class="btn btn-outline btn-sm" data-action="tick-all-sign">✓ Tất cả đã ký</button>` : ''}
     </div>
     <div>${students.map(st=>{
       const a = sess.attendance[st.id] || '', owes = !!pendingSet[st.id];
@@ -2854,12 +2974,13 @@ function attListHtml(sess, students, types, pendingSet){
         </div>
         ${types.length && a!=='absent' ? `<div class="ar-line">${types.map(t=>{ const v = (sess.checklist[st.id]||{})[t.id] || 'none'; return `<button class="ar-tick ${v}" data-action="cycle-check" data-student="${st.id}" data-type="${t.id}">${v==='full'?'✓':(v==='partial'?'½':'—')} ${esc(t.name)}</button>`; }).join('')}</div>` : ''}
         ${owes ? `<div class="ar-line ar-debt"><span><b>Nợ chép ${debt.total} lần</b> ${debtSinceHtml(debt)}</span>${punishCheckSelect(st, debt.total, (sess.punishmentDone||{})[st.id])}</div>` : ''}
+        ${signs && a!=='absent' ? `<div class="ar-line"><span class="sg-lb">✍️ Ký vở</span>${signPillsHtml(sess, st)}${signStillOwed(state.currentClassId, sess, st.id).map(x=>`<div class="sg-owe">${signOweText(x)}</div>`).join('')}</div>` : ''}
         <div class="fold-b ${more}" data-fold-body="ar-${st.id}"><div><div class="fold-in">${punishAssignSelect(st, assignedN)}
           <textarea rows="2" placeholder="Lưu ý riêng về ${esc(st.name)}..." data-action="set-note" data-student="${st.id}">${esc(note)}</textarea></div></div></div>
         <span class="saved">✓ Đã lưu</span>
       </div>`;
     }).join('')}</div>
-    ${types.length ? `<div class="help-line">Bấm tên bài để chuyển: Chưa làm → Làm thiếu (½) → Đầy đủ (✓).</div>` : ''}`;
+    ${types.length || signs ? `<div class="help-line">${types.length ? 'Bấm tên bài để chuyển: Chưa làm → Làm thiếu (½) → Đầy đủ (✓). ' : ''}${signs ? 'Ký vở: ✓ đã ký → ✗ chưa ký → — chưa kiểm tra.' : ''}</div>` : ''}`;
 }
 
 function renderSession(){
@@ -2881,7 +3002,9 @@ function renderSession(){
     const pendingSet = {}; pending.forEach(p=> pendingSet[p.id]=true);
     const types = sess.exerciseTypes || [];
     const exercises = sess.exercises || [];
-    const colCount = 3 + types.length + exercises.length; // Học sinh + Điểm danh + Chép phạt + Ghi chú + động
+    const signs = signsOn(state.currentClassId);
+    const signOwe = signs ? students.map(st=>({st, list:signStillOwed(state.currentClassId, sess, st.id)})).filter(x=>x.list.length) : [];
+    const colCount = 3 + (signs?1:0) + types.length + exercises.length; // Học sinh + Điểm danh + Chép phạt + Ghi chú + động
 
     const passMark = classPassMark(state.currentClassId);
     const recents = recentScoredSessions(state.currentClassId, state.session.date);
@@ -2931,11 +3054,15 @@ function renderSession(){
             <option value="desc" ${sortDir==='desc'?'selected':''}>Cao → thấp</option>
             <option value="asc" ${sortDir==='asc'?'selected':''}>Thấp → cao</option>
           </select>` : ''}` : '';
-    const debtFold = pending.length ? foldHtml('debt', '📌 Chép phạt', `<b>${pending.length} em còn nợ</b>`, `
+    const debtFold = pending.length || signOwe.length ? foldHtml('debt', '📌 Còn nợ', '<b>'+[pending.length ? `${pending.length} em chép phạt` : '', signOwe.length ? `${signOwe.length} em ký vở` : ''].filter(Boolean).join(' · ')+'</b>', `
+        ${pending.length ? `<h5>Chép phạt</h5>
         <div class="debt-chips">${pending.map(p=>({p, d:studentPunishmentDebt(state.currentClassId, p.id, state.session.date)})).sort((x,y)=>y.d.late-x.d.late).map(({p,d})=>`<span class="debt-chip" title="${debtPartsText(d)}">${esc(p.name)}: <b>${d.total} lần</b> ${debtSinceHtml(d)}</span>`).join('')}</div>
-        <div class="tiny" style="color:var(--ink-soft);">Khi kiểm tra, chọn "✅ Đủ" hoặc "Chưa đủ" ${attOnly ? 'ngay dưới tên từng em' : (phone ? 'ở phần Điểm danh' : 'ở cột Chép phạt')}.</div>`) : '';
+        <div class="tiny" style="color:var(--ink-soft);">Khi kiểm tra, chọn "✅ Đủ" hoặc "Chưa đủ" ${attOnly ? 'ngay dưới tên từng em' : (phone ? 'ở phần Điểm danh' : 'ở cột Chép phạt')}.</div>` : ''}
+        ${signOwe.length ? `<h5 style="${pending.length ? 'margin-top:16px;' : ''}">Ký vở</h5>
+        <div class="debt-chips">${signOwe.slice().sort((x,y)=> Math.max(...y.list.map(i=>i.n))-Math.max(...x.list.map(i=>i.n))).map(({st,list})=>`<span class="debt-chip">${esc(st.name)}: ${list.map(i=>`<b>${i.book.label}</b> ${i.n} buổi, từ ${shortDate(i.since)}`).join(' · ')}</span>`).join('')}</div>
+        <div class="tiny" style="color:var(--ink-soft);">Em ký bù thì bấm ✓ ở vở đó, phần nợ tự hết.</div>` : ''}`) : '';
     body = `
-      <div class="folds" style="--n:${pending.length ? 3 : 2};">
+      <div class="folds" style="--n:${debtFold ? 3 : 2};">
         ${debtFold}
         ${foldHtml('notes', '📝 Ghi chú buổi học', notesSummary(sess), `
         <div class="grid-2">
@@ -3002,7 +3129,7 @@ function renderSession(){
         </div>` : ''}
         ${quick && !exercises.length ? `<div class="muted" style="padding:6px 2px 10px;">Thêm bài luyện tập ở trên để hiện ô nhập điểm.</div>` : `
         <div style="overflow-x:auto;">
-        <table class="session-table ${quick?'quick':''}" ${quick?'':`style="min-width:${560 + (types.length+exercises.length)*90 + (showToday?70:0)}px;"`}>
+        <table class="session-table ${quick?'quick':''}" ${quick?'':`style="min-width:${560 + (types.length+exercises.length)*90 + (showToday?70:0) + (signs?200:0)}px;"`}>
           <thead>
             <tr>
               <th rowspan="2" ${quick?'':'style="min-width:130px;"'}>Học sinh</th>
@@ -3013,6 +3140,10 @@ function renderSession(){
               ${!quick && types.length? `<th colspan="${types.length}" style="text-align:center;">Checklist bài tập</th>` : ''}
               ${exercises.length? `<th colspan="${exercises.length + (showToday?1:0)}" style="text-align:center;">${quick ? 'Buổi này' : 'Điểm luyện tập'}</th>` : ''}
               ${quick ? '' : `<th rowspan="2" style="min-width:130px;">📌 Chép phạt</th>
+              ${signs ? `<th rowspan="2" style="min-width:200px;">
+                ✍️ Ký vở<br>
+                <button class="btn btn-outline btn-sm" data-action="tick-all-sign" style="margin-top:4px;font-size:10.5px;padding:3px 7px;font-weight:600;text-transform:none;letter-spacing:0;">✓ Tất cả đã ký</button>
+              </th>` : ''}
               <th rowspan="2" style="min-width:280px;">Ghi chú riêng</th>`}
             </tr>
             <tr>
@@ -3079,13 +3210,14 @@ function renderSession(){
                   ${punishAssignSelect(st, assignedN)}
                 </div>
               </td>
+              ${signs ? `<td>${a==='absent' ? '<span class="tiny">Vắng</span>' : signPillsHtml(sess, st) + signStillOwed(state.currentClassId, sess, st.id).map(x=>`<div class="sg-owe">${signOweText(x)}</div>`).join('')}</td>` : ''}
               <td><textarea rows="2" placeholder="Lưu ý riêng..." style="width:100%;min-width:260px;resize:vertical;white-space:pre-wrap;" data-action="set-note" data-student="${st.id}">${esc(sess.studentNotes[st.id]||'')}</textarea></td>`}
             </tr>`;
           }).join('')}
           </tbody>
         </table>
         </div>`}
-        <div class="help-line">${quick ? (exercises.length ? 'Gõ điểm rồi bấm Enter để xuống em tiếp theo.' : '') : 'Checklist: bấm ô để chuyển Chưa làm → Làm thiếu → Đầy đủ. Kéo ngang nếu bảng rộng hơn màn hình.'}</div>
+        <div class="help-line">${quick ? (exercises.length ? 'Gõ điểm rồi bấm Enter để xuống em tiếp theo.' : '') : 'Checklist: bấm ô để chuyển Chưa làm → Làm thiếu → Đầy đủ.'+(signs ? ' Ký vở: bấm để chuyển ✓ đã ký → ✗ chưa ký → — chưa kiểm tra.' : '')+' Kéo ngang nếu bảng rộng hơn màn hình.'}</div>
         ${phone && hasScoreView ? `<div class="rs-bar" style="margin:14px 0 0;">${passHtml}${sortHtml}</div>` : ''}
         ${hasScoreView ? `<div class="rs-list" id="rs-list">${scoreAlertListHtml()}</div>` : ''}`}
         </div>
@@ -7161,7 +7293,7 @@ async function handleAction(action, elx, e){
       render(); window.scrollTo(0,0);
       break;
     }
-    case 'goto-sheet': state.currentClassId = elx.dataset.class; state.session.page = 'sheet'; state.session.sheetScroll = null; state.session.sheetSort = elx.dataset.sort || 'default'; state.tab = 'session'; render(); window.scrollTo(0,0); break;
+    case 'goto-sheet': state.currentClassId = elx.dataset.class; state.session.page = 'sheet'; state.session.sheetKind = elx.dataset.kind || 'score'; if(elx.dataset.kind==='sign') state.session.signSort = 'owe'; state.session.sheetScroll = null; state.session.sheetSort = elx.dataset.sort || 'default'; state.tab = 'session'; render(); window.scrollTo(0,0); break;
     case 'delete-session': {
       const classId = state.currentClassId, date = state.session.date;
       openConfirmModal(`Xoá toàn bộ dữ liệu buổi học ngày ${fmtDateVN(date)}? Điểm danh, checklist, điểm số và ghi chú của buổi này sẽ mất hết.`, true, ()=>{
@@ -7199,6 +7331,44 @@ async function handleAction(action, elx, e){
       showToast('Đã tick cả lớp là Có mặt.');
       break;
     }
+    case 'cycle-sign': {
+      const sid = elx.dataset.student, book = elx.dataset.book, date = elx.dataset.date;
+      const sess = date ? (state.sessionsByClass[state.currentClassId]||[]).find(x=>x.date===date) : ensureSessionEditable();
+      if(!sess) break;
+      if(!sess.signs) sess.signs = {};
+      const rec = sess.signs[sid] || (sess.signs[sid] = {}), next = SIGN_NEXT[rec[book]||''];
+      if(next) rec[book] = next; else delete rec[book];
+      render(); saveSessions(state.currentClassId);
+      if(!date) flashSaved(sid);
+      break;
+    }
+    case 'tick-all-sign': {
+      const sess = ensureSessionEditable();
+      if(!sess.signs) sess.signs = {};
+      const done = new Set(), held = new Set();
+      getStudents(state.currentClassId).forEach(st=>{
+        if(isAbsentIn(sess, st.id)) return;
+        const rec = sess.signs[st.id] || (sess.signs[st.id] = {});
+        SIGN_BOOKS.forEach(b=>{
+          if(rec[b.id]) return; // đã đánh dấu rồi (kể cả ✗) thì giữ nguyên
+          if(signDebt(state.currentClassId, st.id, b.id, sess.date)) held.add(st.id); // còn nợ buổi trước: để cô kiểm tra riêng, không tự xoá nợ
+          else { rec[b.id] = 'yes'; done.add(st.id); }
+        });
+        if(!Object.keys(rec).length) delete sess.signs[st.id];
+      });
+      render(); saveSessions(state.currentClassId);
+      showToast((done.size ? `Đã đánh dấu ký cho ${done.size} em. Em nào chưa ký, bấm vào ô để đổi thành ✗.` : 'Không còn ô nào cần đánh dấu.') + (held.size ? ` ${held.size} em nợ từ buổi trước, cô kiểm tra riêng nhé.` : ''), 5000);
+      break;
+    }
+    case 'toggle-class-sign': {
+      const c = getClass(elx.dataset.class); if(!c) break;
+      if(c.noSign) delete c.noSign; else c.noSign = true;
+      render(); saveClasses();
+      showToast(c.noSign ? 'Đã tắt ký vở ở lớp này. Dữ liệu cũ vẫn được giữ.' : 'Đã bật ký vở ở lớp này.');
+      break;
+    }
+    case 'sheet-kind': _fx = {zone:'.fx-table', cls: elx.dataset.kind==='sign' ? 'slide-n' : 'slide-p'}; state.session.sheetKind = elx.dataset.kind; state.session.sheetScroll = null; render(); break;
+    case 'sign-sort': state.session.signSort = elx.value; render(); break;
     case 'tick-all-checklist': {
       const sess = ensureSessionEditable();
       const typeId = elx.dataset.type;
