@@ -194,7 +194,7 @@
 
   .score-input{ width:68px !important; padding:7px 6px !important; text-align:center; font-family:'IBM Plex Mono',monospace; }
 
-  /* ---------- Bảng nhập điểm: 3 buổi gần nhất ngay cạnh ô nhập + cảnh báo cần nhắc ---------- */
+  /* ---------- Bảng nhập điểm + cảnh báo cần nhắc ---------- */
   /* ---------- Bảng điểm nhiều buổi (kiểu Google Sheets) ---------- */
   .main-sheet{ max-width:none; }
   .gs-bar{ display:flex; gap:12px 14px; align-items:flex-end; flex-wrap:wrap; }
@@ -262,22 +262,12 @@
   .rs-count{ border:0; border-radius:999px; padding:8px 15px; font:inherit; font-size:14.5px; font-weight:700; cursor:pointer; background:var(--surface-alt); color:var(--ink-soft); }
   .rs-count.has{ background:var(--danger-soft); color:#B91C1C; }
   .session-table th.rs-h, .session-table td.rs-c{ text-align:center; padding-left:6px; padding-right:6px; }
-  .session-table .rs-first{ border-left:2px solid #CFE3E1; }
-  .session-table .rs-last{ border-right:2px solid #CFE3E1; }
   /* hàng tiêu đề thứ 2 không có cột Học sinh nên ô đầu không được dính trái */
   .session-table thead tr:nth-child(2) th:first-child{ left:auto; z-index:2; border-right-width:0; }
-  .session-table thead tr:nth-child(2) th.rs-last:first-child{ border-right-width:2px; }
-  .rs-date{ font-size:14px; color:var(--ink); letter-spacing:0; }
-  .rs-ex{ max-width:78px; margin:1px auto 0; overflow:hidden; text-overflow:ellipsis; text-transform:none; letter-spacing:0; font-size:11.5px; font-weight:500; color:var(--ink-soft); }
   .rs-v{ display:inline-block; min-width:46px; padding:4px 6px; border-radius:9px; font-family:'IBM Plex Mono',monospace; font-size:15.5px; font-weight:600; }
   .rs-v.high{ color:var(--accent-deep); }
   .rs-v.low{ background:#fff; color:var(--danger); box-shadow:inset 0 0 0 1.5px var(--danger); }
   .rs-v.none{ color:var(--ink-faint); font-weight:500; }
-  .rs-v.off{ color:var(--ink-soft); font-family:'Be Vietnam Pro',sans-serif; font-size:13px; }
-  .rs-parts{ max-width:92px; margin:3px auto 0; white-space:normal; font-family:'IBM Plex Mono',monospace; font-size:11.5px; line-height:1.35; color:var(--ink-soft); }
-  .rs-parts b{ color:var(--danger); }
-  .rs-dot{ margin:0 4px; }
-  .rs-hw{ margin-top:2px; font-size:11.5px; font-weight:600; color:#B45309; }
   .rs-chip{ display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap; }
   .rs-chip.red{ background:var(--danger); color:#fff; }
   .rs-chip.amber{ background:#FDE7C2; color:#8A3F08; }
@@ -292,21 +282,15 @@
   .rs-item .mono{ font-size:14.5px; color:var(--ink-soft); }
   .rs-item .mono i{ font-style:normal; font-weight:700; color:var(--danger); }
   .session-table.quick{ width:auto; min-width:min(100%, 520px); }
-  .session-table.quick tbody td{ height:66px; }
+  .session-table.quick tbody td{ height:60px; }
   @media (max-width:640px){
     .session-table.quick{ width:100%; min-width:0; }
     .session-table.quick th, .session-table.quick td{ padding:8px 3px; }
-    .session-table.quick tr:first-child th:first-child, .session-table.quick td:first-child{ width:96px; min-width:96px; max-width:96px; white-space:normal; font-size:14px; line-height:1.3; }
-    .session-table.quick th{ font-size:11.5px; letter-spacing:0; }
-    .session-table.quick .rs-date{ font-size:13px; }
+    .session-table.quick tr:first-child th:first-child, .session-table.quick td:first-child{ width:140px; min-width:140px; max-width:200px; white-space:normal; font-size:15px; line-height:1.3; }
+    .session-table.quick th{ font-size:12px; letter-spacing:0; white-space:normal; }
     .session-table.quick .rs-v{ min-width:38px; padding:4px 2px; font-size:14px; }
-    .session-table.quick .rs-w{ display:none; }
-    .session-table.quick .rs-dot{ margin:0; }
     .session-table.quick .score-computed{ font-size:12.5px; }
-    .session-table.quick .rs-ex{ max-width:44px; font-size:10.5px; }
-    .session-table.quick .rs-parts{ max-width:46px; font-size:10.5px; }
-    .session-table.quick .rs-hw{ font-size:10.5px; }
-    .session-table.quick .score-input{ width:56px !important; }
+    .session-table.quick .score-input{ width:72px !important; }
     .session-table.quick .rs-chip{ font-size:11px; padding:2px 7px; white-space:normal; line-height:1.25; border-radius:10px; }
     .rs-item b{ min-width:100%; }
   }
@@ -687,7 +671,7 @@
    Lưu ý: localStorage chỉ lưu trên MÁY/TRÌNH DUYỆT đang mở, không
    đồng bộ giữa các thiết bị hay giữa nhiều người dùng khác nhau.
 ============================================================ */
-const APP_VERSION = '2026-12-23.4';
+const APP_VERSION = '2026-12-23.5';
 const RUNNING_STANDALONE = (typeof window.storage === 'undefined');
 if(RUNNING_STANDALONE){
   window.storage = {
@@ -2524,7 +2508,7 @@ function ensureSessionEditable(){
   return s;
 }
 
-/* ---- Điểm các buổi gần nhất, hiện ngay cạnh ô nhập điểm để kịp nhắc học sinh ----
+/* ---- Cảnh báo em cần nhắc: xét điểm buổi đang nhập cùng 3 buổi có điểm gần nhất trước đó ----
    - Mỗi ô = điểm TB (thang 10) của học sinh trong 1 buổi TRƯỚC ngày đang nhập; chỉ lấy buổi có điểm.
    - Mức đạt lưu theo từng lớp (class.passMark, mặc định 5) nên đồng bộ giữa các thiết bị. */
 const RECENT_SESSIONS = 3;
@@ -2536,15 +2520,6 @@ function isLowScore(v, pass){ return v!==null && Number(v.toFixed(1)) < pass; }
 function recentScoredSessions(classId, beforeDate){
   const ids = getStudents(classId).map(s=>s.id);
   return getSessions(classId).filter(s=> s.date < beforeDate && ids.some(id=>sessionScoreAvg(s, id)!==null)).slice(-RECENT_SESSIONS);
-}
-// Tên các bài tập (checklist) học sinh chưa làm/làm thiếu. Bỏ qua loại bài cô chưa tick cho em nào trong lớp.
-function missingHomework(session, studentId){
-  if(isAbsentIn(session, studentId)) return [];
-  return (session.exerciseTypes||[]).filter(t=>{
-    const cl = session.checklist||{};
-    if(!Object.keys(cl).some(sid=>cl[sid] && cl[sid][t.id] && cl[sid][t.id]!=='none')) return false;
-    return ((cl[studentId]||{})[t.id] || 'none') !== 'full';
-  }).map(t=>t.name);
 }
 function scoreAlert(recent, today, pass){
   const all = recent.concat([today]).filter(v=>v!==null);
@@ -2605,17 +2580,6 @@ function updateScoreAlertDom(studentId){
 function scorePillHtml(v, pass){
   if(v===null) return `<span class="rs-v none">—</span>`;
   return `<span class="rs-v ${isLowScore(v, pass) ? 'low' : (v>=8 ? 'high' : '')}">${v.toFixed(1)}</span>`;
-}
-// 1 ô điểm của 1 học sinh ở 1 buổi trước: điểm TB, điểm từng bài (nếu buổi đó có nhiều bài), thiếu bài tập
-function recentScoreCellHtml(session, studentId, pass){
-  const avg = sessionScoreAvg(session, studentId);
-  if(avg===null && (session.attendance||{})[studentId]==='absent') return `<span class="rs-v off">Vắng</span>`;
-  const parts = (session.exercises||[]).map(e=>({name:e.name, v:exerciseScoreOn10(e, (session.scores[studentId]||{})[e.id])})).filter(p=>p.v!==null);
-  const missing = missingHomework(session, studentId);
-  const tip = parts.map(p=>`${p.name}: ${p.v.toFixed(1)}/10`).concat(missing.length ? ['Thiếu BT: '+missing.join(', ')] : []).join('\n');
-  return `<div title="${esc(tip)}">${scorePillHtml(avg, pass)}
-    ${(session.exercises||[]).length>1 && parts.length ? `<div class="rs-parts">${parts.map(p=> isLowScore(p.v, pass) ? `<b>${p.v.toFixed(1)}</b>` : p.v.toFixed(1)).join('<span class="rs-dot">·</span><wbr>')}</div>` : ''}
-    ${missing.length ? `<div class="rs-hw">thiếu BT</div>` : ''}</div>`;
 }
 // Kiểu xem bảng nhớ riêng trên từng thiết bị (VD: điện thoại "Chỉ nhập điểm", máy tính "Bảng đầy đủ")
 function getSessionView(){
@@ -2925,11 +2889,10 @@ function renderSession(){
     students.forEach(st=>{ _scoreCtx.recent[st.id] = recents.map(r=>sessionScoreAvg(r, st.id)); });
     const hasScoreView = exercises.length>0 || recents.length>0;
     const phone = isPhone();
-    const quick = getSessionView()==='quick' && (phone || hasScoreView); // chỉ hiện tên + 3 buổi gần nhất + ô nhập điểm
+    const quick = getSessionView()==='quick' && (phone || exercises.length>0); // chỉ hiện tên + ô nhập điểm
     const attOnly = phone && !quick; // điện thoại tách 2 phần: Điểm danh | Nhập điểm
     const showToday = exercises.length>1; // buổi có từ 2 bài trở lên mới cần cột TB buổi này
     const alertCount = classScoreAlerts().length;
-    const rsEdge = i => (i===0?' rs-first':'') + (i===recents.length-1?' rs-last':'');
 
     const sortKey = state.session.sortKey || 'default';
     const sortDir = state.session.sortDir || 'desc';
@@ -3029,17 +2992,17 @@ function renderSession(){
         </div></div></div>
         ${hasScoreView && !phone ? `
         <div class="rs-bar">
-          <div class="sseg" style="--n:2;">${slidingPill('sseg', quick?1:0)}
+          ${exercises.length ? `<div class="sseg" style="--n:2;">${slidingPill('sseg', quick?1:0)}
             <button class="${quick?'':'on'}" data-action="session-view" data-view="full">Bảng đầy đủ</button>
             <button class="${quick?'on':''}" data-action="session-view" data-view="quick">Chỉ nhập điểm</button>
-          </div>
+          </div>` : ''}
           ${passHtml}
           ${alertBtn}
           ${sortHtml}
         </div>` : ''}
-        ${quick && !hasScoreView ? `<div class="muted" style="padding:6px 2px 10px;">Thêm bài luyện tập ở trên để hiện ô nhập điểm.</div>` : `
+        ${quick && !exercises.length ? `<div class="muted" style="padding:6px 2px 10px;">Thêm bài luyện tập ở trên để hiện ô nhập điểm.</div>` : `
         <div style="overflow-x:auto;">
-        <table class="session-table ${quick?'quick':''}" ${quick?'':`style="min-width:${560 + (types.length+exercises.length)*90 + recents.length*70 + (showToday?70:0)}px;"`}>
+        <table class="session-table ${quick?'quick':''}" ${quick?'':`style="min-width:${560 + (types.length+exercises.length)*90 + (showToday?70:0)}px;"`}>
           <thead>
             <tr>
               <th rowspan="2" ${quick?'':'style="min-width:130px;"'}>Học sinh</th>
@@ -3048,7 +3011,6 @@ function renderSession(){
                 <button class="btn btn-outline btn-sm" data-action="tick-all-attendance" style="margin-top:4px;font-size:10.5px;padding:3px 7px;font-weight:600;text-transform:none;letter-spacing:0;">✓ Tất cả có mặt</button>
               </th>`}
               ${!quick && types.length? `<th colspan="${types.length}" style="text-align:center;">Checklist bài tập</th>` : ''}
-              ${recents.length? `<th colspan="${recents.length}" class="rs-h rs-first rs-last">${recents.length} buổi gần nhất</th>` : ''}
               ${exercises.length? `<th colspan="${exercises.length + (showToday?1:0)}" style="text-align:center;">${quick ? 'Buổi này' : 'Điểm luyện tập'}</th>` : ''}
               ${quick ? '' : `<th rowspan="2" style="min-width:130px;">📌 Chép phạt</th>
               <th rowspan="2" style="min-width:280px;">Ghi chú riêng</th>`}
@@ -3058,10 +3020,6 @@ function renderSession(){
                 ${esc(t.name)}<br>
                 <button class="btn btn-outline btn-sm" data-action="tick-all-checklist" data-type="${t.id}" style="margin-top:4px;font-size:10.5px;padding:3px 6px;font-weight:600;text-transform:none;letter-spacing:0;">✓ Đủ tất cả</button>
               </th>`).join('')}
-              ${recents.map((r,i)=>{
-                const names = (r.exercises||[]).map(e=>e.name).join(', ');
-                return `<th class="rs-h${rsEdge(i)}" title="${esc(fmtDateVN(r.date)+(names?' — '+names:''))}"><div class="rs-date">${fmtDateVN(r.date).slice(0,5)}</div><div class="rs-ex">${esc(names)||'&nbsp;'}</div></th>`;
-              }).join('')}
               ${exercises.map(e=>`<th style="text-align:center;${quick?'white-space:normal;':'min-width:90px;'}">${esc(e.name)}<div class="tiny" style="text-transform:none;letter-spacing:0;">(${exerciseMode(e)==='scale10' ? 'thang 10' : exerciseTotal(e)+' câu'})</div></th>`).join('')}
               ${showToday ? `<th class="rs-h">TB buổi</th>` : ''}
             </tr>
@@ -3091,7 +3049,6 @@ function renderSession(){
                 const label = v==='full'?'✓':(v==='partial'?'½':'—');
                 return `<td style="text-align:center;"><div class="tick ${v}" data-action="cycle-check" data-student="${st.id}" data-type="${t.id}">${label}</div></td>`;
               }).join('')}
-              ${recents.map((r,i)=>`<td class="rs-c${rsEdge(i)}">${recentScoreCellHtml(r, st.id, passMark)}</td>`).join('')}
               ${exercises.map(e=>{
                 const mode = exerciseMode(e);
                 const total = exerciseTotal(e);
@@ -3128,7 +3085,7 @@ function renderSession(){
           </tbody>
         </table>
         </div>`}
-        <div class="help-line">${quick ? (hasScoreView ? 'Cột ngày là điểm trung bình của buổi trước. Gõ điểm rồi bấm Enter để xuống em tiếp theo.' : '') : 'Checklist: bấm ô để chuyển Chưa làm → Làm thiếu → Đầy đủ. Kéo ngang nếu bảng rộng hơn màn hình.'}</div>
+        <div class="help-line">${quick ? (exercises.length ? 'Gõ điểm rồi bấm Enter để xuống em tiếp theo.' : '') : 'Checklist: bấm ô để chuyển Chưa làm → Làm thiếu → Đầy đủ. Kéo ngang nếu bảng rộng hơn màn hình.'}</div>
         ${phone && hasScoreView ? `<div class="rs-bar" style="margin:14px 0 0;">${passHtml}${sortHtml}</div>` : ''}
         ${hasScoreView ? `<div class="rs-list" id="rs-list">${scoreAlertListHtml()}</div>` : ''}`}
         </div>
