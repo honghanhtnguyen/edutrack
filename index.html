@@ -542,6 +542,17 @@
   .gs .gs-avg.sg-now{ font-family:'Be Vietnam Pro',sans-serif; font-size:13px; line-height:1.35; min-width:112px; color:#B91C1C; } .gs .gs-avg.sg-now.ok{ color:var(--accent-deep); }
   .fold-in h5{ margin:0 0 8px; font-size:14.5px; font-weight:700; }
 
+  /* ---------- Bảng điểm cá nhân cuối báo cáo (cùng kiểu với Bảng điểm nhiều buổi) ---------- */
+  .rp-gs .gs .gs-name{ min-width:124px; }
+  .rp-gs .gs-c, .rp-gs tfoot td:not(.gs-name):not(.gs-avg){ font-family:'IBM Plex Mono',monospace; }
+  .rp-gs .gs-c{ font-size:16.5px; font-weight:600; height:50px; } .rp-gs .gs-c.low{ color:var(--danger); font-weight:700; } .rp-gs .gs-c.high{ color:var(--accent-deep); }
+  .rp-gs .gs-c.off{ font-family:'Be Vietnam Pro',sans-serif; font-size:13.5px; font-weight:500; }
+  .rp-gs tbody .gs-avg{ font-size:19px; } .rp-gs .gs-avg{ min-width:84px; }
+  .rp-gs tfoot td{ color:var(--ink-soft); } .rp-gs tfoot td.gs-avg{ color:var(--ink); }
+  .rp-print{ display:none; }
+  @media print{ .rp-gs{ display:none; } .rp-print{ display:block; } .rp-print table{ page-break-inside:avoid; break-inside:avoid; } }
+  @media (max-width:640px){ .rp-gs .gs .gs-name{ min-width:70px; max-width:70px; } .rp-gs .gs .gs-avg{ min-width:58px; } .rp-gs tbody .gs-avg{ font-size:17px !important; } }
+
   /* ---------- Menu dưới đáy cho điện thoại ---------- */
   .bnav{ display:none; }
   .nm{ font:inherit; font-weight:700; color:inherit; background:none; border:0; padding:4px 0; text-align:left; cursor:pointer; text-decoration:underline; text-decoration-color:#C9DEDC; text-underline-offset:3px; }
@@ -687,7 +698,7 @@
    Lưu ý: localStorage chỉ lưu trên MÁY/TRÌNH DUYỆT đang mở, không
    đồng bộ giữa các thiết bị hay giữa nhiều người dùng khác nhau.
 ============================================================ */
-const APP_VERSION = '2026-12-23.6';
+const APP_VERSION = '2026-12-24.2';
 const RUNNING_STANDALONE = (typeof window.storage === 'undefined');
 if(RUNNING_STANDALONE){
   window.storage = {
@@ -1918,7 +1929,7 @@ function wrapWideTables(app){
   if(!window.matchMedia('(max-width:880px)').matches) return;
   app.querySelectorAll('.main table').forEach(t=>{
     const p = t.parentElement;
-    if(t.closest('.gs-wrap') || p.classList.contains('tbl-scroll') || /overflow/.test(p.getAttribute('style')||'')) return;
+    if(t.closest('.gs-wrap, .rp-print') || p.classList.contains('tbl-scroll') || /overflow/.test(p.getAttribute('style')||'')) return;
     const d = document.createElement('div'); d.className = 'tbl-scroll'; p.insertBefore(d, t); d.appendChild(t);
     const cols = t.rows[0] ? t.rows[0].cells.length : 0; if(cols>=5) t.style.minWidth = (cols*96)+'px'; // đủ rộng để tên không bị bẻ từng chữ
   });
@@ -3577,6 +3588,74 @@ function renderClassReportBody(classId){
   `;
 }
 
+/* Bảng điểm cá nhân cuối báo cáo: cùng kiểu với Bảng điểm nhiều buổi, mỗi bài 1 cột, cột TB cố định bên phải.
+   TB của em và TB lớp dùng đúng cách tính của phần "Tiến độ điểm số" ở trên (chỉ các buổi em có điểm).
+   Khi in hoặc xuất Word thì chia thành nhiều bảng nhỏ (.rp-print) để vừa khổ giấy. */
+const RP_PRINT_COLS = 8;
+function studentScoreTableHtml(classId, studentId){
+  const students = getStudents(classId), ids = students.map(s=>s.id), pass = classPassMark(classId);
+  const groups = getSessions(classId).map(x=>({x, exs:(x.exercises||[]).filter(ex=> sheetExerciseAvg(x, ex, students)!==null)})).filter(g=>g.exs.length);
+  const mine = groups.map(g=>({g, me:sessionScoreAvg(g.x, studentId)})).filter(r=>r.me!==null);
+  if(!mine.length) return '';
+  const avg = meanOf(mine.map(r=>r.me)), clsAvg = meanOf(mine.map(r=>sessionClassAvg(r.g.x, ids)));
+  const cell = (x, ex) => {
+    const v = exerciseScoreOn10(ex, (x.scores[studentId]||{})[ex.id]);
+    return {v, off: v===null && isAbsentIn(x, studentId), text: v!==null ? v.toFixed(1) : (isAbsentIn(x, studentId) ? 'Vắng' : '—')};
+  };
+  const cols = groups.reduce((a,g)=> a.concat(g.exs.map(ex=>({x:g.x, ex}))), []);
+  const screen = `
+      <div class="gs-wrap rp-gs" data-key="${classId}|${studentId}">
+        <table class="gs">
+          <thead>
+            <tr>
+              <th rowspan="2" class="gs-name">Buổi</th>
+              ${groups.map(g=>`<th colspan="${g.exs.length}"><button class="gs-date" title="Mở buổi ${fmtDateVN(g.x.date)}" data-action="goto-session-date" data-class="${classId}" data-date="${g.x.date}">${shortDate(g.x.date)}</button></th>`).join('')}
+              <th rowspan="2" class="gs-avg">Điểm TB</th>
+            </tr>
+            <tr>${cols.map(({ex})=>`<th title="${esc(ex.name)}"><div class="gs-ex">${esc(ex.name || 'Bài kiểm tra')}</div></th>`).join('')}</tr>
+          </thead>
+          <tbody><tr>
+            <td class="gs-name">Điểm của em</td>
+            ${cols.map(({x, ex})=>{ const c = cell(x, ex); return `<td class="gs-c ${c.off ? 'off' : sheetCellClass(c.v, pass)}">${c.text}</td>`; }).join('')}
+            <td class="gs-avg" style="${gbAvgStyleFor(avg, pass)}">${fmt1(avg)}</td>
+          </tr></tbody>
+          <tfoot><tr>
+            <td class="gs-name">TB lớp</td>
+            ${cols.map(({x, ex})=>`<td>${fmt1(sheetExerciseAvg(x, ex, students))}</td>`).join('')}
+            <td class="gs-avg">${fmt1(clsAvg)}</td>
+          </tr></tfoot>
+        </table>
+      </div>`;
+  // Bản in / Word: màu và viền ghi thẳng vào thẻ vì file Word không mang theo CSS của app
+  const parts = [[]];
+  groups.forEach(g=>{
+    const n = parts[parts.length-1].reduce((a,q)=>a+q.exs.length, 0);
+    if(n && n+g.exs.length>RP_PRINT_COLS) parts.push([]);
+    parts[parts.length-1].push(g);
+  });
+  const td = 'border:1px solid #B9D3D0;padding:5px 4px;text-align:center;', hd = td+'background:#E9F7F5;font-size:12px;', nm = 'text-align:left;font-weight:700;width:90px;', av = 'background:#DBF3F1;font-weight:700;';
+  const print = `<div class="rp-print">${parts.map((p,i)=>{
+    const last = i===parts.length-1, pc = p.reduce((a,g)=> a.concat(g.exs.map(ex=>({x:g.x, ex}))), []);
+    return `<table width="100%" style="border-collapse:collapse;width:100%;">
+        <tr><td rowspan="2" style="${hd}${nm}">Buổi</td>${p.map(g=>`<td colspan="${g.exs.length}" style="${hd}font-weight:700;">${shortDate(g.x.date)}</td>`).join('')}${last ? `<td rowspan="2" style="${hd}${av}">Điểm TB</td>` : ''}</tr>
+        <tr>${pc.map(({ex})=>`<td style="${hd}font-size:11px;">${esc(ex.name || 'Bài kiểm tra')}</td>`).join('')}</tr>
+        <tr><td style="${td}${nm}">Điểm của em</td>${pc.map(({x, ex})=>{ const c = cell(x, ex); return `<td style="${td}font-weight:700;${c.v!==null && isLowScore(c.v, pass) ? 'color:#DC2626;' : ''}">${c.text}</td>`; }).join('')}${last ? `<td style="${td}${av}font-size:17px;">${fmt1(avg)}</td>` : ''}</tr>
+        <tr><td style="${td}${nm}">TB lớp</td>${pc.map(({x, ex})=>`<td style="${td}">${fmt1(sheetExerciseAvg(x, ex, students))}</td>`).join('')}${last ? `<td style="${td}${av}">${fmt1(clsAvg)}</td>` : ''}</tr>
+      </table>`; }).join('<p style="margin:0;font-size:8px;">&nbsp;</p>')}</div>`;
+  return `
+      <h3 style="font-size:16.5px;margin:22px 0 10px;">📊 Bảng điểm cá nhân</h3>${screen}${print}
+      <div class="tiny" style="margin-top:8px;color:var(--ink-soft);">Điểm theo thang 10. Cột Điểm TB tính trên ${mine.length} buổi em có điểm.</div>`;
+}
+
+// Mở ra thấy ngay các buổi mới nhất; đang kéo dở mà trang vẽ lại thì giữ đúng chỗ, đổi sang em khác thì về buổi mới nhất
+let _rpScroll = null;
+function attachReportSheet(app){
+  const w = app.querySelector('.rp-gs'); if(!w) return;
+  const key = w.dataset.key;
+  w.scrollLeft = _rpScroll && _rpScroll.key===key ? _rpScroll.x : w.scrollWidth;
+  w.addEventListener('scroll', ()=>{ _rpScroll = w.scrollLeft >= w.scrollWidth-w.clientWidth-2 ? null : {key, x:w.scrollLeft}; }, {passive:true});
+}
+
 function renderReport(){
   if(!state.classes.length) return `<div class="topbar"><h1 class="page-title">Báo cáo</h1></div><div class="card empty"><h3>Chưa có lớp học</h3></div>`;
   const classId = state.report.classId || state.currentClassId;
@@ -3797,6 +3876,7 @@ function renderReport(){
 
       <h3 style="font-size:16.5px;margin:18px 0 10px;">Nhận xét</h3>
       <div class="remark-box">${esc(remark)}</div>
+      ${studentScoreTableHtml(classId, studentId)}
     </div>
   `;
 }
@@ -6641,8 +6721,10 @@ function buildSessionReportPrompt(classId, date){
 }
 
 function exportWordDoc(){
-  const area = document.getElementById('report-print-area');
-  if(!area) return;
+  const src = document.getElementById('report-print-area');
+  if(!src) return;
+  const area = src.cloneNode(true);
+  area.querySelectorAll('.rp-gs').forEach(e=>e.remove()); // bảng cuộn ngang chỉ để xem trên màn hình; Word dùng bản chia nhỏ
   const html = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
   <head><meta charset="utf-8"><title>Báo cáo</title></head>
   <body style="font-family:Calibri, Arial, sans-serif; color:#22333B;">${area.innerHTML}</body></html>`;
@@ -6798,6 +6880,7 @@ function attachHandlers(){
   });
 
   attachSheetHandlers(app);
+  attachReportSheet(app);
 
   // Sổ điểm: cập nhật ĐTB ngay khi gõ + Enter nhảy xuống ô cùng cột
   app.querySelectorAll('.gb-input').forEach(inp=>{
